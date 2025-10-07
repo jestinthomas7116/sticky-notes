@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sticky Notes Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+    }
+
+    header {
+      background: #333;
+      color: #fff;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .dashboard {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 1rem;
+      gap: 1rem;
+    }
+
+    .note {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      background: #fff58c;
+      padding: 1rem;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      border-radius: 8px;
+      cursor: move;
+      overflow-wrap: break-word;
+    }
+
+    .note.pinned {
+      border: 2px solid red;
+    }
+
+    .note textarea {
+      width: 100%;
+      height: 80%;
+      border: none;
+      background: transparent;
+      resize: none;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .note .pin {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    .add-note-btn {
+      margin: 1rem;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      cursor: pointer;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+
+    .add-note-btn:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Sticky Notes Dashboard</h1>
+  </header>
+
+  <button class="add-note-btn" onclick="addNote()">+ Add Note</button>
+
+  <div class="dashboard" id="dashboard"></div>
+
+  <script>
+    const dashboard = document.getElementById('dashboard');
+
+    function addNote() {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.draggable = true;
+      note.innerHTML = `
+        <button class="pin" onclick="togglePin(this)">📌</button>
+        <textarea placeholder="Write something..."></textarea>
+      `;
+      enableDrag(note);
+      dashboard.appendChild(note);
+    }
+
+    function togglePin(btn) {
+      const note = btn.closest('.note');
+      note.classList.toggle('pinned');
+    }
+
+    function enableDrag(element) {
+      element.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', '');
+        element.classList.add('dragging');
+      });
+
+      element.addEventListener('dragend', e => {
+        element.classList.remove('dragging');
+      });
+
+      dashboard.addEventListener('dragover', e => {
+        e.preventDefault();
+        const dragging = document.querySelector('.dragging');
+        const afterElement = getDragAfterElement(dashboard, e.clientX, e.clientY);
+        if (afterElement == null) {
+          dashboard.appendChild(dragging);
+        } else {
+          dashboard.insertBefore(dragging, afterElement);
+        }
+      });
+    }
+
+    function getDragAfterElement(container, x, y) {
+      const draggableElements = [...container.querySelectorAll('.note:not(.dragging)')];
+
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+  </script>
+
+</body>
+</html>
